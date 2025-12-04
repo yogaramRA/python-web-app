@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Token Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 12px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .token {
+            background: white;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            word-break: break-all;
+            border: 1px solid #e0e0e0;
+            position: relative;
+        }
+
+        .token-count {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .error {
+            background: #fee;
+            border-left-color: #ef4444;
+            color: #dc2626;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .button-group .btn {
+            flex: 1;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Token Generator</h1>
+        <p class="subtitle">Generate secure random tokens for your applications</p>
+
+        <form id="tokenForm">
+            <div class="form-group">
+                <label for="count">Number of Tokens (1-100)</label>
+                <input type="number" id="count" name="count" min="1" max="100" value="1" required>
+            </div>
+
+            <div class="form-group">
+                <label for="length">Token Length (8-128)</label>
+                <input type="number" id="length" name="length" min="8" max="128" value="32" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Generate Tokens</button>
+        </form>
+
+        <div class="button-group">
+            <button onclick="getAllTokens()" class="btn btn-secondary">View All Tokens</button>
+            <button onclick="clearTokens()" class="btn btn-danger">Clear All Tokens</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('tokenForm');
+        const resultDiv = document.getElementById('result');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const count = parseInt(document.getElementById('count').value);
+            const length = parseInt(document.getElementById('length').value);
+
+            try {
+                const response = await fetch('/generate-token', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ count, length })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    displayTokens(data);
+                } else {
+                    showError(data.detail || 'Error generating tokens');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            }
+        });
+
+        async function getAllTokens() {
+            try {
+                const response = await fetch('/tokens');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayTokens(data, 'All Stored Tokens');
+                } else {
+                    showError('Error fetching tokens');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            }
+        }
+
+        async function clearTokens() {
+            if (!confirm('Are you sure you want to clear all tokens?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/tokens', {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="result">
+                            <h3>✅ Success</h3>
+                            <p>${data.message}</p>
+                        </div>
+                    `;
+                } else {
+                    showError('Error clearing tokens');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            }
+        }
+
+        function displayTokens(data, title = 'Generated Tokens') {
+            if (data.count === 0) {
+                resultDiv.innerHTML = `
+                    <div class="result">
+                        <h3>${title}</h3>
+                        <p>No tokens available.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const tokensHTML = data.tokens.map((token, index) => 
+                `<div class="token">${index + 1}. ${token}</div>`
+            ).join('');
+
+            resultDiv.innerHTML = `
+                <div class="result">
+                    <h3>${title}</h3>
+                    <div class="token-count">Count: ${data.count}</div>
+                    ${tokensHTML}
+                </div>
+            `;
+        }
+
+        function showError(message) {
+            resultDiv.innerHTML = `
+                <div class="result error">
+                    <h3>❌ Error</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
